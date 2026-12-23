@@ -247,6 +247,8 @@ object ExcelCurveAnalyzer {
         return CalculatorType.entries.firstOrNull {
             it.title.lowercase() == norm || it.shortTitle.lowercase() == norm || it.name.lowercase() == norm
         } ?: when {
+            norm.contains("dunn") || norm.contains("kinet") -> CalculatorType.DUNN_METHOD
+            norm.contains("eis") || norm.contains("imped") || norm.contains("nyquist") || norm.contains("bode") -> CalculatorType.EIS_SPECTROSCOPY
             norm.contains("cv") || norm.contains("voltam") -> CalculatorType.CV_CAPACITANCE
             norm.contains("gcd") || norm.contains("galvano") -> CalculatorType.GCD_CAPACITANCE
             norm.contains("ragone") || norm.contains("energy") || norm.contains("power") -> CalculatorType.ENERGY_POWER_DENSITY

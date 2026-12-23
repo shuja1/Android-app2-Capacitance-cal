@@ -67,4 +67,10 @@
     <string name="cd_efficiency_chart">Efficiency breakdown bar chart</string>
     <string name="cd_retention_chart">Capacitive retention cycle life projection curve</string>
     <string name="cd_dod_chart">State of charge and depth of discharge battery cell bar</string>
+    <string name="cd_dunn_bar_chart">Stacked bar chart showing capacitive versus diffusion current percentage at each scan rate</string>
+    <string name="cd_dunn_linear_chart">Dunn method linear regression plot of current over square root of scan rate</string>
+    <string name="cd_dunn_power_chart">Power-law log-log plot for b-value kinetics determination</string>
+    <string name="cd_eis_circuit">Equivalent electrical circuit schematic diagram for EIS model</string>
+    <string name="cd_nyquist_chart">Equal-aspect Nyquist impedance plot of negative imaginary versus real impedance</string>
+    <string name="cd_bode_chart">Dual Bode plot showing impedance magnitude and phase angle versus frequency</string>
 </resources>

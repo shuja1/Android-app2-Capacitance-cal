@@ -5,7 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +55,7 @@ import com.example.ui.theme.HeroAccentCyan
 import com.example.ui.theme.HeroDeepTeal
 import com.example.ui.theme.JetBrainsMonoFontFamily
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     isDarkTheme: Boolean,
@@ -65,15 +69,30 @@ fun HomeScreen(
         cat to CalculatorType.entries.filter { it.category == cat }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val columnCount = when {
+            maxWidth >= 960.dp -> 3
+            maxWidth >= 600.dp -> 2
+            else -> 1
+        }
+        val maxContentWidth = when (columnCount) {
+            3 -> 1200.dp
+            2 -> 920.dp
+            else -> 760.dp
+        }
+        val heroHeight = if (columnCount >= 2) 172.dp else 156.dp
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                .widthIn(max = maxContentWidth),
+            contentPadding = PaddingValues(
+                horizontal = if (columnCount >= 2) 24.dp else 16.dp,
+                vertical = 14.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             // Brand Top Row
@@ -87,9 +106,10 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_elemensys_logo),
@@ -109,6 +129,8 @@ fun HomeScreen(
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 )
                             }
@@ -146,7 +168,7 @@ fun HomeScreen(
                     color = HeroDeepTeal,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(156.dp),
+                        .height(heroHeight),
                     shadowElevation = 2.dp,
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -181,7 +203,7 @@ fun HomeScreen(
                                 border = BorderStroke(1.dp, HeroAccentCyan.copy(alpha = 0.45f)),
                             ) {
                                 Text(
-                                    text = "7 LAB INSTRUMENTS",
+                                    text = "9 LAB INSTRUMENTS",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = HeroAccentCyan,
                                     letterSpacing = 0.8.sp,
@@ -224,7 +246,7 @@ fun HomeScreen(
                 }
             }
 
-            // Grouped Calculator Categories
+            // Grouped Calculator Categories (1 col phone, 2 col tablet/foldable, 3 col large tablet)
             grouped.forEach { (category, tools) ->
                 item(key = category.name) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -235,12 +257,34 @@ fun HomeScreen(
                             letterSpacing = 0.9.sp,
                             modifier = Modifier.padding(start = 4.dp),
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            tools.forEach { tool ->
-                                CalculatorHubCard(
-                                    type = tool,
-                                    onClick = { onOpenCalculator(tool) },
-                                )
+                        if (columnCount == 1) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                tools.forEach { tool ->
+                                    CalculatorHubCard(
+                                        type = tool,
+                                        onClick = { onOpenCalculator(tool) },
+                                    )
+                                }
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                tools.chunked(columnCount).forEach { rowTools ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        rowTools.forEach { tool ->
+                                            CalculatorHubCard(
+                                                type = tool,
+                                                onClick = { onOpenCalculator(tool) },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        repeat(columnCount - rowTools.size) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -322,6 +366,7 @@ fun HomeScreen(
 private fun CalculatorHubCard(
     type: CalculatorType,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val accentColor = when (type.category) {
         CalculatorCategory.CORE -> MaterialTheme.colorScheme.primary
@@ -340,7 +385,7 @@ private fun CalculatorHubCard(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         tonalElevation = 1.dp,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag("hub_card_${type.name.lowercase()}"),
     ) {

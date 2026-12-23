@@ -5,8 +5,10 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ElectricBolt
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.StackedBarChart
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -65,6 +67,26 @@ enum class CalculatorType(
         primaryUnit = "F/g",
         formulaEquation = "C_s = k · (I · Δt) / (m · (ΔV − ΔV_IR))",
         formulaNotes = "Supports 3-Electrode (k = 1) and 2-Electrode Swagelok Cell Type 2 (Cell ×1, 1-El. ×2, Total ×4) with ohmic IR-drop correction. Energy estimate uses full-cell C_cell = C_s / 4 for symmetric Swagelok modes.",
+    ),
+    DUNN_METHOD(
+        title = "Dunn's Method",
+        shortTitle = "Dunn",
+        subtitle = "Capacitive vs diffusion & b-value",
+        category = CalculatorCategory.ELECTROCHEM,
+        icon = Icons.Rounded.StackedBarChart,
+        primaryUnit = "% cap · b",
+        formulaEquation = "i(V) = k₁·v + k₂·v¹ᐟ²   |   i/v¹ᐟ² = k₁·v¹ᐟ² + k₂   |   i = a·vᵇ",
+        formulaNotes = "Linear regression of i/v¹ᐟ² vs v¹ᐟ² separates surface-controlled capacitive current (k₁·v) from diffusion-controlled Faradaic current (k₂·v¹ᐟ²). Power-law slope b = 0.5 indicates diffusion control, b = 1.0 indicates capacitive behavior.",
+    ),
+    EIS_SPECTROSCOPY(
+        title = "EIS Spectroscopy",
+        shortTitle = "EIS",
+        subtitle = "Nyquist, Bode & equivalent circuit",
+        category = CalculatorCategory.ELECTROCHEM,
+        icon = Icons.Rounded.Hub,
+        primaryUnit = "Ω · θ°",
+        formulaEquation = "Z(ω) = Rₛ + [Z_CPE ‖ (R_ct + Z_w)]   |   Z_w = σ·ω⁻¹ᐟ²(1 − j)",
+        formulaNotes = "Complex impedance solver for Randles, Modified Randles (CPE), R-RC, and 2-Time-Constant (SEI + CT + Warburg) circuits. Computes Brug C_eff, characteristic frequency f_c, time constant τ, ASR (Ω·cm²), exchange current density i₀, and RMSE against imported Excel spectra.",
     ),
     ENERGY_POWER_DENSITY(
         title = "Energy & Power Density",

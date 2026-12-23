@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.ui.excel.ExcelAdvancedAnalyzer
 import com.example.ui.excel.ExcelCurveAnalyzer
 import com.example.ui.excel.ExcelFileHelper
 import com.example.ui.excel.ExcelSheet
@@ -175,6 +176,50 @@ fun VoltLabApp(
                     showSnack("Imported ${summary.pointCount} GCD points (Δt & ΔV)")
                 }.onFailure { err ->
                     showSnack(err.message ?: "Could not analyze GCD Excel file")
+                }
+            }
+        }
+    }
+
+    val importDunnLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExcelFileHelper.readSpreadsheetFromUri(context, uri)
+                        .fold(
+                            onSuccess = { ExcelAdvancedAnalyzer.analyzeDunnSheet(it) },
+                            onFailure = { Result.failure(it) },
+                        )
+                }
+                res.onSuccess { summary ->
+                    viewModel.applyDunnImport(summary)
+                    showSnack("Imported ${summary.pointCount} scan rates for Dunn analysis")
+                }.onFailure { err ->
+                    showSnack(err.message ?: "Could not analyze Dunn Excel file")
+                }
+            }
+        }
+    }
+
+    val importEisLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExcelFileHelper.readSpreadsheetFromUri(context, uri)
+                        .fold(
+                            onSuccess = { ExcelAdvancedAnalyzer.analyzeEisSheet(it) },
+                            onFailure = { Result.failure(it) },
+                        )
+                }
+                res.onSuccess { summary ->
+                    viewModel.applyEisImport(summary)
+                    showSnack("Imported ${summary.pointCount} EIS frequency points")
+                }.onFailure { err ->
+                    showSnack(err.message ?: "Could not analyze EIS Excel file")
                 }
             }
         }
@@ -310,11 +355,25 @@ fun VoltLabApp(
                             val name = "VoltLab_${rec.type.shortTitle.replace(Regex("[^A-Za-z0-9]"), "_")}.xlsx"
                             createXlsxLauncher.launch(name)
                         },
+                        onExportDunnExcel = { out ->
+                            pendingExportSheets = ExcelAdvancedAnalyzer.buildDunnWorkbook(out)
+                            createXlsxLauncher.launch("VoltLab_Dunn_Method.xlsx")
+                        },
+                        onExportEisExcel = { out ->
+                            pendingExportSheets = ExcelAdvancedAnalyzer.buildEisWorkbook(out)
+                            createXlsxLauncher.launch("VoltLab_EIS_${out.circuit.shortLabel.replace(Regex("[^A-Za-z0-9]"), "_")}.xlsx")
+                        },
                         onImportCvExcel = {
                             importCvLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
                         },
                         onImportGcdExcel = {
                             importGcdLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
+                        },
+                        onImportDunnExcel = {
+                            importDunnLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
+                        },
+                        onImportEisExcel = {
+                            importEisLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
                         },
                         onLoadExampleFeedback = { showSnack(exampleMsg) },
                         onSentEnergyFeedback = { showSnack(sentEnergyMsg) },

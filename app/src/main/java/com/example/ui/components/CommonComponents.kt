@@ -209,7 +209,7 @@ fun <T> SegmentedModeSelector(
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 6.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
             }
@@ -491,7 +491,10 @@ fun ResultHeroCard(
                     text = primaryValue,
                     style = NumericDisplayStyle,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .alignByBaseline()
                         .testTag("result_primary_value"),
                 )
@@ -500,6 +503,7 @@ fun ResultHeroCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = JetBrainsMonoFontFamily,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
                     modifier = Modifier.alignByBaseline(),
                 )
             }
