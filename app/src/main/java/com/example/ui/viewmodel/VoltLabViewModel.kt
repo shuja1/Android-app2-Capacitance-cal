@@ -223,9 +223,16 @@ class VoltLabViewModel : ViewModel() {
     }
 
     /** Handoff GCD or CV result straight into the Energy & Power Density calculator */
-    fun sendCapacitanceToEnergyPower(csFg: Double, deltaV: Double, dischargeTimeS: Double? = null) {
+    fun sendCapacitanceToEnergyPower(
+        csFg: Double,
+        deltaV: Double,
+        dischargeTimeS: Double? = null,
+        cellSystem: com.example.ui.model.CellSystem = com.example.ui.model.CellSystem.THREE_ELECTRODE,
+    ) {
         val nextInput = EnergyPowerInput(
             mode = EnergyPowerMode.SUPERCAPACITOR,
+            cellSystem = cellSystem,
+            capBasis = com.example.ui.model.EnergyCapBasis.DEVICE_CELL,
             specificCap = EnergyStorageEngine.formatValue(csFg, 2),
             capUnit = CapacitanceUnit.F_G,
             voltageWindow = EnergyStorageEngine.formatValue(deltaV, 2),

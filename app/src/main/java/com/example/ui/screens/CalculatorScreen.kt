@@ -175,8 +175,8 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
-                        onSendToEnergy = { cs, dv ->
-                            viewModel.sendCapacitanceToEnergyPower(cs, dv)
+                        onSendToEnergy = { cs, dv, system ->
+                            viewModel.sendCapacitanceToEnergyPower(cs, dv, null, system)
                             onSentEnergyFeedback()
                         },
                     )
@@ -193,8 +193,8 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
-                        onSendToEnergy = { cs, dv, t ->
-                            viewModel.sendCapacitanceToEnergyPower(cs, dv, t)
+                        onSendToEnergy = { cs, dv, t, system ->
+                            viewModel.sendCapacitanceToEnergyPower(cs, dv, t, system)
                             onSentEnergyFeedback()
                         },
                     )

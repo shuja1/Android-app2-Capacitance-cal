@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.animation.AnimatedVisibility
+import com.example.ui.components.CellArchitectureDiagram
 import com.example.ui.components.DodBatteryBarChart
 import com.example.ui.components.EfficiencyBreakdownBars
 import com.example.ui.components.ExpandableFormulaCard
@@ -33,10 +38,12 @@ import com.example.ui.model.CalculationRecord
 import com.example.ui.model.CalculatorType
 import com.example.ui.model.CapacitanceUnit
 import com.example.ui.model.CapacityUnit
+import com.example.ui.model.CellSystem
 import com.example.ui.model.DodInput
 import com.example.ui.model.DodMode
 import com.example.ui.model.DodOutput
 import com.example.ui.model.EfficiencyMode
+import com.example.ui.model.EnergyCapBasis
 import com.example.ui.model.EnergyPowerInput
 import com.example.ui.model.EnergyPowerMode
 import com.example.ui.model.EnergyPowerOutput
@@ -77,8 +84,41 @@ fun EnergyPowerPanel(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (input.mode) {
                     EnergyPowerMode.SUPERCAPACITOR -> {
+                        SegmentedModeSelector(
+                            options = CellSystem.entries,
+                            selected = input.cellSystem,
+                            labelProvider = { it.label },
+                            onSelect = { sys -> onUpdate { it.copy(cellSystem = sys) } },
+                        )
+                        CellArchitectureDiagram(system = input.cellSystem)
+                        AnimatedVisibility(visible = input.cellSystem == CellSystem.SWAGELOK_2E) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SegmentedModeSelector(
+                                    options = EnergyCapBasis.entries,
+                                    selected = input.capBasis,
+                                    labelProvider = { it.label },
+                                    onSelect = { basis -> onUpdate { it.copy(capBasis = basis) } },
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = input.capBasis.hint,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
                         NumericInputWithUnit(
-                            label = "Specific Capacitance (C_s)",
+                            label = if (input.cellSystem == CellSystem.SWAGELOK_2E && input.capBasis == EnergyCapBasis.DEVICE_CELL) {
+                                "Full-Cell Capacitance (C_cell)"
+                            } else {
+                                "Specific Capacitance (C_s)"
+                            },
                             value = input.specificCap,
                             onValueChange = { v -> onUpdate { it.copy(specificCap = v) } },
                             placeholder = "e.g., 220",
@@ -178,6 +218,11 @@ fun EnergyPowerPanel(
                     add(SecondaryMetric("Power Density", pStr, "W/kg"))
                     add(SecondaryMetric("Power (kW/kg)", EnergyStorageEngine.formatValue(out.powerKwKg, 2), "kW/kg"))
                     add(SecondaryMetric("Specific Energy", EnergyStorageEngine.formatValue(out.energyJg, 1), "J/g"))
+                    if (input.mode == EnergyPowerMode.SUPERCAPACITOR && input.cellSystem == CellSystem.SWAGELOK_2E && input.capBasis == EnergyCapBasis.SYMMETRIC_ELECTRODE) {
+                        out.effectiveCellCsFg?.let {
+                            add(SecondaryMetric("Cell C_cell (÷4)", EnergyStorageEngine.formatValue(it, 2), "F/g"))
+                        }
+                    }
                     out.maxPowerEsrWKg?.let {
                         add(SecondaryMetric("Max Power (ESR)", EnergyStorageEngine.formatValue(it / 1000.0, 2), "kW/kg"))
                     }

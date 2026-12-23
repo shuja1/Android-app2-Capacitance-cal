@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.components.CellSystemSelectorCard
 import com.example.ui.components.CvLoopChart
 import com.example.ui.components.ExpandableFormulaCard
 import com.example.ui.components.GcdCurveChart
@@ -237,15 +238,21 @@ fun CvCapacitancePanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
-    onSendToEnergy: (csFg: Double, deltaV: Double) -> Unit,
+    onSendToEnergy: (csFg: Double, deltaV: Double, system: com.example.ui.model.CellSystem) -> Unit,
 ) {
     val type = CalculatorType.CV_CAPACITANCE
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         QuickActionBar(onLoadExample = onLoadExample, onClear = onClear)
 
-        SectionCard(title = "Electrode Setup & Loop Area") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CellSystemSelectorCard(
+            selectedConfig = input.config,
+            onSelectConfig = { cfg -> onUpdate { it.copy(config = cfg) } },
+            testTagPrefix = "cv_config",
+        )
+
+        SectionCard(title = "Loop Area Integration") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Area Integration Type", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SegmentedModeSelector(
                     options = listOf(true, false),
@@ -253,24 +260,6 @@ fun CvCapacitancePanel(
                     labelProvider = { if (it) "Full Loop (÷2)" else "Single Sweep (÷1)" },
                     onSelect = { full -> onUpdate { it.copy(isFullLoop = full) } },
                 )
-                Spacer(Modifier.height(2.dp))
-                Text("Cell Configuration", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    ElectrodeConfig.entries.forEach { cfg ->
-                        FilterChip(
-                            selected = input.config == cfg,
-                            onClick = { onUpdate { it.copy(config = cfg) } },
-                            label = { Text(cfg.shortLabel) },
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("cv_config_${cfg.name.lowercase()}"),
-                        )
-                    }
-                }
             }
         }
 
@@ -333,22 +322,30 @@ fun CvCapacitancePanel(
                     detailsSummary = "Q=${EnergyStorageEngine.formatValue(out.specificChargeCg, 1)} C/g · Cell C=${EnergyStorageEngine.formatValue(out.cellCapacitanceF, 3)} F",
                 )
 
+                val secondaryList = buildList {
+                    if (out.isSwagelok2E) {
+                        add(SecondaryMetric("Full-Cell C_cell", EnergyStorageEngine.formatValue(out.deviceCellCapacitanceFg, 2), "F/g"))
+                    } else {
+                        add(SecondaryMetric("Gravimetric (mF/g)", EnergyStorageEngine.formatValue(out.specificCapacitanceMfg, 1), "mF/g"))
+                    }
+                    add(SecondaryMetric("Specific Charge", EnergyStorageEngine.formatValue(out.specificChargeCg, 1), "C/g"))
+                    add(SecondaryMetric("Equiv. Capacity", EnergyStorageEngine.formatValue(out.equivalentMahPerG, 2), "mAh/g"))
+                    add(SecondaryMetric("Device Capacitance", EnergyStorageEngine.formatValue(out.cellCapacitanceF, 3), "F"))
+                }
+
                 ResultHeroCard(
-                    label = "Specific Capacitance (CV)",
+                    label = if (out.isSwagelok2E) "Specific Capacitance · Swagelok Type 2" else "Specific Capacitance · 3-Electrode",
                     primaryValue = valStr,
                     primaryUnit = "F/g",
                     badgeText = input.config.shortLabel,
-                    secondaryMetrics = listOf(
-                        SecondaryMetric("Gravimetric (mF/g)", EnergyStorageEngine.formatValue(out.specificCapacitanceMfg, 1), "mF/g"),
-                        SecondaryMetric("Specific Charge", EnergyStorageEngine.formatValue(out.specificChargeCg, 1), "C/g"),
-                        SecondaryMetric("Equiv. Capacity", EnergyStorageEngine.formatValue(out.equivalentMahPerG, 2), "mAh/g"),
-                        SecondaryMetric("Device Capacitance", EnergyStorageEngine.formatValue(out.cellCapacitanceF, 3), "F"),
-                    ),
+                    secondaryMetrics = secondaryList,
                     onCopy = { onCopy("$valStr F/g") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
                     extraActionLabel = stringResource(R.string.action_send_to_energy),
-                    onExtraAction = { onSendToEnergy(out.specificCapacitanceFg, out.voltageWindowV) },
+                    onExtraAction = {
+                        onSendToEnergy(out.deviceCellCapacitanceFg, out.voltageWindowV, input.config.system)
+                    },
                 )
 
                 CvLoopChart(
@@ -374,7 +371,7 @@ fun GcdCapacitancePanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
-    onSendToEnergy: (csFg: Double, deltaV: Double, dischargeTimeS: Double) -> Unit,
+    onSendToEnergy: (csFg: Double, deltaV: Double, dischargeTimeS: Double, system: com.example.ui.model.CellSystem) -> Unit,
 ) {
     val type = CalculatorType.GCD_CAPACITANCE
 
@@ -388,24 +385,11 @@ fun GcdCapacitancePanel(
 
         QuickActionBar(onLoadExample = onLoadExample, onClear = onClear)
 
-        SectionCard(title = "Cell Configuration") {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                ElectrodeConfig.entries.forEach { cfg ->
-                    FilterChip(
-                        selected = input.config == cfg,
-                        onClick = { onUpdate { it.copy(config = cfg) } },
-                        label = { Text(cfg.shortLabel) },
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .testTag("gcd_config_${cfg.name.lowercase()}"),
-                    )
-                }
-            }
-        }
+        CellSystemSelectorCard(
+            selectedConfig = input.config,
+            onSelectConfig = { cfg -> onUpdate { it.copy(config = cfg) } },
+            testTagPrefix = "gcd_config",
+        )
 
         SectionCard(title = "Galvanostatic Discharge Inputs") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -490,23 +474,29 @@ fun GcdCapacitancePanel(
                     detailsSummary = "Est. E=${EnergyStorageEngine.formatValue(out.estEnergyWhKg)} Wh/kg · P=${EnergyStorageEngine.formatValue(out.estPowerWKg, 0)} W/kg",
                 )
 
+                val gcdSecondary = buildList {
+                    if (out.isSwagelok2E) {
+                        add(SecondaryMetric("Full-Cell C_cell", EnergyStorageEngine.formatValue(out.deviceCellCapacitanceFg, 2), "F/g"))
+                    } else {
+                        add(SecondaryMetric("Effective ΔV", EnergyStorageEngine.formatValue(out.effectiveDeltaV, 3), "V"))
+                    }
+                    add(SecondaryMetric("Current Density", EnergyStorageEngine.formatValue(out.currentDensityAg, 2), "A/g"))
+                    add(SecondaryMetric("Est. Energy Density", EnergyStorageEngine.formatValue(out.estEnergyWhKg, 2), "Wh/kg"))
+                    add(SecondaryMetric("Est. Power Density", EnergyStorageEngine.formatValue(out.estPowerWKg, 1), "W/kg"))
+                }
+
                 ResultHeroCard(
-                    label = "Specific Capacitance (GCD)",
+                    label = if (out.isSwagelok2E) "GCD Capacitance · Swagelok Type 2" else "GCD Capacitance · 3-Electrode",
                     primaryValue = valStr,
                     primaryUnit = "F/g",
                     badgeText = if (out.irDropV > 0.0) "IR-corrected" else input.config.shortLabel,
-                    secondaryMetrics = listOf(
-                        SecondaryMetric("Effective ΔV", EnergyStorageEngine.formatValue(out.effectiveDeltaV, 3), "V"),
-                        SecondaryMetric("Current Density", EnergyStorageEngine.formatValue(out.currentDensityAg, 2), "A/g"),
-                        SecondaryMetric("Est. Energy Density", EnergyStorageEngine.formatValue(out.estEnergyWhKg, 2), "Wh/kg"),
-                        SecondaryMetric("Est. Power Density", EnergyStorageEngine.formatValue(out.estPowerWKg, 1), "W/kg"),
-                    ),
+                    secondaryMetrics = gcdSecondary,
                     onCopy = { onCopy("$valStr F/g") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
                     extraActionLabel = stringResource(R.string.action_send_to_energy),
                     onExtraAction = {
-                        onSendToEnergy(out.specificCapacitanceFg, out.effectiveDeltaV, out.dischargeTimeS)
+                        onSendToEnergy(out.deviceCellCapacitanceFg, out.effectiveDeltaV, out.dischargeTimeS, input.config.system)
                     },
                 )
 

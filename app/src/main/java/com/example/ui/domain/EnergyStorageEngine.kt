@@ -163,19 +163,22 @@ object EnergyStorageEngine {
             ?: return CalcResult.Error("Potential window (ΔV) must be positive.")
 
         val divisor = if (input.isFullLoop) 2.0 else 1.0
-        val cellCs = areaAv / (divisor * massG * scanVs * dV)
-        val csFg = cellCs * input.config.multiplier
+        val rawCs = areaAv / (divisor * massG * scanVs * dV)
+        val csFg = rawCs * input.config.multiplier
+        val deviceCellCsFg = csFg * input.config.energyBasisFactor
         val qCg = csFg * dV
 
         return CalcResult.Success(
             CvCapacitanceOutput(
                 specificCapacitanceFg = csFg,
                 specificCapacitanceMfg = csFg * 1000.0,
+                deviceCellCapacitanceFg = deviceCellCsFg,
                 specificChargeCg = qCg,
                 equivalentMahPerG = qCg / 3.6,
-                cellCapacitanceF = cellCs * massG,
+                cellCapacitanceF = rawCs * massG,
                 voltageWindowV = dV,
                 scanRateVs = scanVs,
+                isSwagelok2E = input.config.isSwagelok2E,
             )
         )
     }
@@ -220,14 +223,17 @@ object EnergyStorageEngine {
         }
 
         val csFg = input.config.multiplier * (jAg * tS) / dVEff
+        val deviceCellCsFg = csFg * input.config.energyBasisFactor
         val qCg = csFg * dVEff
-        val estEnergy = (0.5 * csFg * dVEff * dVEff) / 3.6
+        // Energy estimate uses full-cell capacitance (exact for Swagelok 2-E Type 2)
+        val estEnergy = (0.5 * deviceCellCsFg * dVEff * dVEff) / 3.6
         val estPower = (estEnergy * 3600.0) / tS
 
         return CalcResult.Success(
             GcdCapacitanceOutput(
                 specificCapacitanceFg = csFg,
                 specificCapacitanceMfg = csFg * 1000.0,
+                deviceCellCapacitanceFg = deviceCellCsFg,
                 effectiveDeltaV = dVEff,
                 irDropV = irDrop,
                 dischargeTimeS = tS,
@@ -236,6 +242,7 @@ object EnergyStorageEngine {
                 estEnergyWhKg = estEnergy,
                 estPowerWKg = estPower,
                 currentDensityAg = jAg,
+                isSwagelok2E = input.config.isSwagelok2E,
             )
         )
     }
@@ -251,14 +258,20 @@ object EnergyStorageEngine {
                 if (input.specificCap.isBlank() || input.voltageWindow.isBlank() || input.dischargeTime.isBlank()) {
                     return CalcResult.Empty
                 }
-                val csFg = parsePositive(input.specificCap)?.times(input.capUnit.toBaseFactor)
+                val enteredCsFg = parsePositive(input.specificCap)?.times(input.capUnit.toBaseFactor)
                     ?: return CalcResult.Error("Specific capacitance must be positive.")
                 val dV = parsePositive(input.voltageWindow)
                     ?: return CalcResult.Error("Operating voltage (ΔV) must be positive.")
                 val tS = parsePositive(input.dischargeTime)?.times(input.timeUnit.toBaseFactor)
                     ?: return CalcResult.Error("Discharge time must be positive.")
 
-                val eWhKg = (0.5 * csFg * dV * dV) / 3.6
+                val basisFactor = if (input.cellSystem == com.example.ui.model.CellSystem.SWAGELOK_2E) {
+                    input.capBasis.factor
+                } else {
+                    1.0
+                }
+                val effectiveCellCsFg = enteredCsFg * basisFactor
+                val eWhKg = (0.5 * effectiveCellCsFg * dV * dV) / 3.6
                 val eJg = eWhKg * 3.6
                 val pWKg = (eWhKg * 3600.0) / tS
 
@@ -276,6 +289,7 @@ object EnergyStorageEngine {
                         powerWKg = pWKg,
                         energyJg = eJg,
                         powerKwKg = pWKg / 1000.0,
+                        effectiveCellCsFg = effectiveCellCsFg,
                         energyVolWhL = density?.let { eWhKg * it },
                         powerVolWL = density?.let { pWKg * it },
                         maxPowerEsrWKg = maxPowerEsr,

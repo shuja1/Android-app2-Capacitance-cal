@@ -81,7 +81,7 @@ class EnergyStorageEngineTest {
         assertTrue(res is CalcResult.Success)
         assertEquals(500.0, (res as CalcResult.Success).data.specificCapacitanceFg, 1e-4)
 
-        // Symmetric 2-electrode (x4)
+        // Symmetric 2-electrode Swagelok Type 2 (Total mass, x4)
         val sym = EnergyStorageEngine.calculateCvCapacitance(
             CvCapacitanceInput(
                 area = "20",
@@ -92,10 +92,70 @@ class EnergyStorageEngineTest {
                 scanRate = "10",
                 scanRateUnit = ScanRateUnit.MV_S,
                 voltageWindow = "1.0",
-                config = ElectrodeConfig.TWO_ELECTRODE_TOTAL_MASS,
+                config = ElectrodeConfig.SWAGELOK_2E_TOTAL_MASS,
             )
         )
-        assertEquals(2000.0, (sym as CalcResult.Success).data.specificCapacitanceFg, 1e-4)
+        val symOut = (sym as CalcResult.Success).data
+        assertEquals(2000.0, symOut.specificCapacitanceFg, 1e-4)
+        assertEquals(500.0, symOut.deviceCellCapacitanceFg, 1e-4)
+
+        // Symmetric 2-electrode Swagelok Type 2 (1-Electrode mass, x2)
+        val symOne = EnergyStorageEngine.calculateCvCapacitance(
+            CvCapacitanceInput(
+                area = "20",
+                areaUnit = CvAreaUnit.MA_V,
+                isFullLoop = true,
+                mass = "1",
+                massUnit = MassUnit.MG,
+                scanRate = "10",
+                scanRateUnit = ScanRateUnit.MV_S,
+                voltageWindow = "1.0",
+                config = ElectrodeConfig.SWAGELOK_2E_ONE_MASS,
+            )
+        )
+        val symOneOut = (symOne as CalcResult.Success).data
+        assertEquals(2000.0, symOneOut.specificCapacitanceFg, 1e-4)
+        assertEquals(500.0, symOneOut.deviceCellCapacitanceFg, 1e-4)
+
+        // Full-cell Swagelok Type 2 (x1)
+        val symCell = EnergyStorageEngine.calculateCvCapacitance(
+            CvCapacitanceInput(
+                area = "20",
+                areaUnit = CvAreaUnit.MA_V,
+                isFullLoop = true,
+                mass = "2",
+                massUnit = MassUnit.MG,
+                scanRate = "10",
+                scanRateUnit = ScanRateUnit.MV_S,
+                voltageWindow = "1.0",
+                config = ElectrodeConfig.SWAGELOK_2E_CELL,
+            )
+        )
+        val symCellOut = (symCell as CalcResult.Success).data
+        assertEquals(500.0, symCellOut.specificCapacitanceFg, 1e-4)
+        assertEquals(500.0, symCellOut.deviceCellCapacitanceFg, 1e-4)
+    }
+
+    @Test
+    fun swagelok2E_energyDensityBasis_accurate() {
+        // 200 F/g single-electrode in symmetric 2-E Swagelok Type 2 -> C_cell = 50 F/g
+        // E = 0.5 * 50 * 2^2 / 3.6 = 27.7778 Wh/kg
+        val res = EnergyStorageEngine.calculateEnergyPower(
+            EnergyPowerInput(
+                mode = EnergyPowerMode.SUPERCAPACITOR,
+                cellSystem = com.example.ui.model.CellSystem.SWAGELOK_2E,
+                capBasis = com.example.ui.model.EnergyCapBasis.SYMMETRIC_ELECTRODE,
+                specificCap = "200",
+                capUnit = CapacitanceUnit.F_G,
+                voltageWindow = "2.0",
+                dischargeTime = "100",
+                timeUnit = TimeUnit.SEC,
+            )
+        )
+        assertTrue(res is CalcResult.Success)
+        val out = (res as CalcResult.Success).data
+        assertEquals(50.0, out.effectiveCellCsFg!!, 1e-4)
+        assertEquals(27.778, out.energyWhKg, 0.01)
     }
 
     @Test

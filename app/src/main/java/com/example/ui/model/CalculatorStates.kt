@@ -55,11 +55,13 @@ data class CvCapacitanceInput(
 data class CvCapacitanceOutput(
     val specificCapacitanceFg: Double,
     val specificCapacitanceMfg: Double,
+    val deviceCellCapacitanceFg: Double,
     val specificChargeCg: Double,
     val equivalentMahPerG: Double,
     val cellCapacitanceF: Double,
     val voltageWindowV: Double,
     val scanRateVs: Double,
+    val isSwagelok2E: Boolean,
 )
 
 // 3. GCD Capacitance
@@ -85,6 +87,7 @@ data class GcdCapacitanceInput(
 data class GcdCapacitanceOutput(
     val specificCapacitanceFg: Double,
     val specificCapacitanceMfg: Double,
+    val deviceCellCapacitanceFg: Double,
     val effectiveDeltaV: Double,
     val irDropV: Double,
     val dischargeTimeS: Double,
@@ -93,6 +96,7 @@ data class GcdCapacitanceOutput(
     val estEnergyWhKg: Double,
     val estPowerWKg: Double,
     val currentDensityAg: Double,
+    val isSwagelok2E: Boolean,
 )
 
 // 4. Energy & Power Density
@@ -103,6 +107,8 @@ enum class EnergyPowerMode(val label: String) {
 
 data class EnergyPowerInput(
     val mode: EnergyPowerMode = EnergyPowerMode.SUPERCAPACITOR,
+    val cellSystem: CellSystem = CellSystem.THREE_ELECTRODE,
+    val capBasis: EnergyCapBasis = EnergyCapBasis.DEVICE_CELL,
     val specificCap: String = "",
     val capUnit: CapacitanceUnit = CapacitanceUnit.F_G,
     val voltageWindow: String = "",
@@ -121,6 +127,7 @@ data class EnergyPowerOutput(
     val powerWKg: Double,
     val energyJg: Double,
     val powerKwKg: Double,
+    val effectiveCellCsFg: Double? = null,
     val energyVolWhL: Double? = null,
     val powerVolWL: Double? = null,
     val maxPowerEsrWKg: Double? = null,
