@@ -1,0 +1,6 @@
+{
+  "name": "Elemensys VoltLab Cal",
+  "description": "Precision energy storage calculator for battery capacity, CV and GCD specific capacitance, energy and power density, system efficiency, capacitive retention, and depth of discharge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

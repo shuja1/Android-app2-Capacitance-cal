@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">Elemensys VoltLab Cal</string>
+    <string name="app_subtitle_brand">VoltLab Cal</string>
+    <string name="app_tagline">Electrochemical &amp; Energy Storage Suite</string>
+    <string name="cd_elemensys_logo">Elemensys logo</string>
+
+    <!-- Navigation -->
+    <string name="nav_hub">Lab Hub</string>
+    <string name="nav_calculate">Calculate</string>
+    <string name="nav_history">Log &amp; Ref</string>
+
+    <!-- Hub -->
+    <string name="hub_greeting">Precision Calculations</string>
+    <string name="hub_subtitle">Battery, supercapacitor &amp; ESS engineering formulas with live visual plots.</string>
+    <string name="hub_section_core">Core Storage</string>
+    <string name="hub_section_electrochem">Electrochemistry</string>
+    <string name="hub_section_performance">Performance &amp; Life</string>
+    <string name="hub_recent_title">Recent Session Logs</string>
+    <string name="hub_open_calculator">Open calculator</string>
+    <string name="hub_view_all">View all</string>
+
+    <!-- Common Actions -->
+    <string name="action_calculate">Calculate</string>
+    <string name="action_load_example">Use Example</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_save">Save Log</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_formula">Formula &amp; Assumptions</string>
+    <string name="action_send_to_energy">Send to Energy &amp; Power</string>
+    <string name="action_toggle_theme">Toggle dark or light theme</string>
+    <string name="action_back">Back</string>
+    <string name="action_export_log">Export All</string>
+    <string name="action_clear_all">Clear All</string>
+
+    <!-- Feedback -->
+    <string name="msg_copied">Result copied to clipboard</string>
+    <string name="msg_saved">Saved to session log</string>
+    <string name="msg_example_loaded">Loaded textbook example parameters</string>
+    <string name="msg_sent_energy">Transferred C_s and ΔV to Energy &amp; Power</string>
+    <string name="msg_log_cleared">Session log cleared</string>
+    <string name="msg_enter_values">Enter valid positive values above to compute results instantly.</string>
+
+    <!-- History & Reference -->
+    <string name="history_tab_log">Saved Log</string>
+    <string name="history_tab_formulas">Formulas</string>
+    <string name="history_empty_title">No saved calculations yet</string>
+    <string name="history_empty_body">Run any calculator and tap Save Log to record parameters and results for quick comparison or export.</string>
+    <string name="history_clear_dialog_title">Clear session log?</string>
+    <string name="history_clear_dialog_body">This will remove all saved calculations from your current session.</string>
+    <string name="dialog_confirm">Clear</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="constants_title">Fundamental Constants</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_hero_banner">Cyclic voltammetry electrochemical plot banner</string>
+    <string name="cd_cv_chart">Stylized cyclic voltammetry hysteresis loop diagram</string>
+    <string name="cd_gcd_chart">Galvanostatic charge-discharge triangle curve</string>
+    <string name="cd_ragone_chart">Log-log Ragone plot comparing energy density and power density</string>
+    <string name="cd_efficiency_chart">Efficiency breakdown bar chart</string>
+    <string name="cd_retention_chart">Capacitive retention cycle life projection curve</string>
+    <string name="cd_dod_chart">State of charge and depth of discharge battery cell bar</string>
+</resources>
