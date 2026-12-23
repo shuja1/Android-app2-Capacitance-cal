@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,8 +35,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -44,9 +48,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.R
+import com.example.ui.excel.ExcelCurveAnalyzer
+import com.example.ui.excel.ExcelFileHelper
+import com.example.ui.excel.ExcelSheet
+import com.example.ui.excel.SpreadsheetEngine
 import com.example.ui.viewmodel.AppTab
 import com.example.ui.viewmodel.VoltLabViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class NavDestination(
     val tab: AppTab,
@@ -76,11 +86,97 @@ fun VoltLabApp(
     val exampleMsg = stringResource(R.string.msg_example_loaded)
     val sentEnergyMsg = stringResource(R.string.msg_sent_energy)
     val clearedMsg = stringResource(R.string.msg_log_cleared)
+    val excelSavedMsg = stringResource(R.string.msg_excel_saved)
+    val excelEmptyMsg = stringResource(R.string.msg_excel_empty)
+
+    var pendingExportSheets by remember { mutableStateOf<List<ExcelSheet>?>(null) }
 
     fun showSnack(msg: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    val createXlsxLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument(SpreadsheetEngine.mimeTypeXlsx()),
+    ) { uri ->
+        val sheets = pendingExportSheets
+        pendingExportSheets = null
+        if (uri != null && sheets != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExcelFileHelper.writeXlsxToUri(context, uri, sheets)
+                }
+                res.onSuccess { showSnack(excelSavedMsg) }
+                    .onFailure { showSnack(it.message ?: "Failed to save Excel file") }
+            }
+        }
+    }
+
+    val importHistoryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExcelFileHelper.readSpreadsheetFromUri(context, uri)
+                        .fold(
+                            onSuccess = { ExcelCurveAnalyzer.importRecords(it) },
+                            onFailure = { Result.failure(it) },
+                        )
+                }
+                res.onSuccess { list ->
+                    viewModel.importRecords(list)
+                    showSnack("Imported ${list.size} record(s) from Excel")
+                }.onFailure { err ->
+                    showSnack(err.message ?: "Could not import Excel file")
+                }
+            }
+        }
+    }
+
+    val importCvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExcelFileHelper.readSpreadsheetFromUri(context, uri)
+                        .fold(
+                            onSuccess = { ExcelCurveAnalyzer.analyzeCvSheet(it) },
+                            onFailure = { Result.failure(it) },
+                        )
+                }
+                res.onSuccess { summary ->
+                    viewModel.applyCvImport(summary)
+                    showSnack("Imported ${summary.pointCount} CV points (${summary.areaUnit.label})")
+                }.onFailure { err ->
+                    showSnack(err.message ?: "Could not analyze CV Excel file")
+                }
+            }
+        }
+    }
+
+    val importGcdLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = withContext(Dispatchers.IO) {
+                    ExcelFileHelper.readSpreadsheetFromUri(context, uri)
+                        .fold(
+                            onSuccess = { ExcelCurveAnalyzer.analyzeGcdSheet(it) },
+                            onFailure = { Result.failure(it) },
+                        )
+                }
+                res.onSuccess { summary ->
+                    viewModel.applyGcdImport(summary)
+                    showSnack("Imported ${summary.pointCount} GCD points (Δt & ΔV)")
+                }.onFailure { err ->
+                    showSnack(err.message ?: "Could not analyze GCD Excel file")
+                }
+            }
         }
     }
 
@@ -97,6 +193,15 @@ fun VoltLabApp(
             putExtra(Intent.EXTRA_TEXT, text)
         }
         context.startActivity(Intent.createChooser(intent, "Share calculation"))
+    }
+
+    fun shareXlsx(baseName: String, sheets: List<ExcelSheet>) {
+        scope.launch {
+            val res = withContext(Dispatchers.IO) {
+                ExcelFileHelper.shareXlsxFile(context, baseName, sheets)
+            }
+            res.onFailure { showSnack(it.message ?: "Failed to share Excel file") }
+        }
     }
 
     // Secondary tabs return cleanly to Hub on system back
@@ -199,6 +304,18 @@ fun VoltLabApp(
                             viewModel.saveRecord(rec)
                             showSnack(savedMsg)
                         },
+                        onExportRecordExcel = { rec ->
+                            val sheets = SpreadsheetEngine.buildSingleRecordWorkbook(rec)
+                            pendingExportSheets = sheets
+                            val name = "VoltLab_${rec.type.shortTitle.replace(Regex("[^A-Za-z0-9]"), "_")}.xlsx"
+                            createXlsxLauncher.launch(name)
+                        },
+                        onImportCvExcel = {
+                            importCvLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
+                        },
+                        onImportGcdExcel = {
+                            importGcdLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
+                        },
                         onLoadExampleFeedback = { showSnack(exampleMsg) },
                         onSentEnergyFeedback = { showSnack(sentEnergyMsg) },
                         modifier = Modifier.weight(1f),
@@ -214,6 +331,27 @@ fun VoltLabApp(
                             showSnack(clearedMsg)
                         },
                         onExportAll = { shareText(viewModel.exportAllHistory()) },
+                        onImportExcel = {
+                            importHistoryLauncher.launch(ExcelFileHelper.openSpreadsheetMimeTypes)
+                        },
+                        onSaveExcel = {
+                            if (state.history.isEmpty()) {
+                                showSnack(excelEmptyMsg)
+                            } else {
+                                pendingExportSheets = SpreadsheetEngine.buildSessionReportWorkbook(state.history)
+                                createXlsxLauncher.launch("Elemensys_VoltLab_Report.xlsx")
+                            }
+                        },
+                        onShareExcel = {
+                            if (state.history.isEmpty()) {
+                                showSnack(excelEmptyMsg)
+                            } else {
+                                shareXlsx(
+                                    baseName = "Elemensys_VoltLab_Report",
+                                    sheets = SpreadsheetEngine.buildSessionReportWorkbook(state.history),
+                                )
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }

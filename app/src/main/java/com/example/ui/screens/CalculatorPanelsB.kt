@@ -67,6 +67,7 @@ fun EnergyPowerPanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
 ) {
     val type = CalculatorType.ENERGY_POWER_DENSITY
 
@@ -255,6 +256,7 @@ fun EnergyPowerPanel(
                     onCopy = { onCopy("E = $eStr Wh/kg, P = $pStr W/kg") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                 )
 
                 RagonePlotChart(energyWhKg = out.energyWhKg, powerWKg = out.powerWKg)
@@ -275,6 +277,7 @@ fun SystemEfficiencyPanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
 ) {
     val type = CalculatorType.SYSTEM_EFFICIENCY
     val ext = LocalVoltLabColors.current
@@ -418,6 +421,7 @@ fun SystemEfficiencyPanel(
                     onCopy = { onCopy("$valStr%") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                 )
 
                 val bars = buildList {
@@ -447,6 +451,7 @@ fun CapacitiveRetentionPanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
 ) {
     val type = CalculatorType.CAPACITIVE_RETENTION
     val units = listOf("F/g", "mAh/g", "Ah", "mF/cm²")
@@ -554,6 +559,7 @@ fun CapacitiveRetentionPanel(
                     onCopy = { onCopy("$valStr%") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                 )
 
                 RetentionCurveChart(
@@ -579,6 +585,7 @@ fun DodPanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
 ) {
     val type = CalculatorType.DEPTH_OF_DISCHARGE
 
@@ -715,6 +722,7 @@ fun DodPanel(
                     onCopy = { onCopy("$valStr% DoD (${EnergyStorageEngine.formatValue(out.remainingSocPct, 1)}% SoC remaining)") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                 )
 
                 DodBatteryBarChart(socMinPct = out.socMinPct, socMaxPct = out.socMaxPct)

@@ -32,6 +32,10 @@
     <string name="action_toggle_theme">Toggle dark or light theme</string>
     <string name="action_back">Back</string>
     <string name="action_export_log">Export All</string>
+    <string name="action_export_excel">Export Excel (.xlsx)</string>
+    <string name="action_import_excel">Import Excel</string>
+    <string name="action_save_xlsx">Save .xlsx</string>
+    <string name="action_share_xlsx">Share .xlsx</string>
     <string name="action_clear_all">Clear All</string>
 
     <!-- Feedback -->
@@ -40,6 +44,8 @@
     <string name="msg_example_loaded">Loaded textbook example parameters</string>
     <string name="msg_sent_energy">Transferred C_s and ΔV to Energy &amp; Power</string>
     <string name="msg_log_cleared">Session log cleared</string>
+    <string name="msg_excel_saved">Excel file (.xlsx) saved successfully</string>
+    <string name="msg_excel_empty">Save at least one calculation before exporting to Excel</string>
     <string name="msg_enter_values">Enter valid positive values above to compute results instantly.</string>
 
     <!-- History & Reference -->

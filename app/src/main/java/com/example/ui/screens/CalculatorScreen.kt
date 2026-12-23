@@ -50,6 +50,9 @@ fun CalculatorScreen(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportRecordExcel: (CalculationRecord) -> Unit,
+    onImportCvExcel: () -> Unit,
+    onImportGcdExcel: () -> Unit,
     onLoadExampleFeedback: () -> Unit,
     onSentEnergyFeedback: () -> Unit,
     modifier: Modifier = Modifier,
@@ -161,6 +164,7 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
                     )
 
                     CalculatorType.CV_CAPACITANCE -> CvCapacitancePanel(
@@ -175,6 +179,9 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
+                        onImportCvExcel = onImportCvExcel,
+                        importedCvNote = state.lastCvImportNote,
                         onSendToEnergy = { cs, dv, system ->
                             viewModel.sendCapacitanceToEnergyPower(cs, dv, null, system)
                             onSentEnergyFeedback()
@@ -193,6 +200,9 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
+                        onImportGcdExcel = onImportGcdExcel,
+                        importedGcdNote = state.lastGcdImportNote,
                         onSendToEnergy = { cs, dv, t, system ->
                             viewModel.sendCapacitanceToEnergyPower(cs, dv, t, system)
                             onSentEnergyFeedback()
@@ -211,6 +221,7 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
                     )
 
                     CalculatorType.SYSTEM_EFFICIENCY -> SystemEfficiencyPanel(
@@ -225,6 +236,7 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
                     )
 
                     CalculatorType.CAPACITIVE_RETENTION -> CapacitiveRetentionPanel(
@@ -239,6 +251,7 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
                     )
 
                     CalculatorType.DEPTH_OF_DISCHARGE -> DodPanel(
@@ -253,6 +266,7 @@ fun CalculatorScreen(
                         onCopy = onCopy,
                         onShare = onShare,
                         onSave = onSave,
+                        onExportExcel = onExportRecordExcel,
                     )
                 }
                 Spacer(Modifier.height(20.dp))

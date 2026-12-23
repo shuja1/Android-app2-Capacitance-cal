@@ -21,7 +21,11 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.TableView
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +66,9 @@ fun HistoryScreen(
     onDelete: (String) -> Unit,
     onClearAll: () -> Unit,
     onExportAll: () -> Unit,
+    onImportExcel: () -> Unit,
+    onSaveExcel: () -> Unit,
+    onShareExcel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var activeTab by remember { mutableStateOf(HistoryTab.LOG) }
@@ -149,6 +156,107 @@ fun HistoryScreen(
 
             when (activeTab) {
                 HistoryTab.LOG -> {
+                    // Excel Import / Export Toolbar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Surface(
+                            onClick = onImportExcel,
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("history_import_excel_button"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.UploadFile,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = "Import",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = onSaveExcel,
+                            enabled = records.isNotEmpty(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (records.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("history_save_xlsx_button"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.FileDownload,
+                                    contentDescription = null,
+                                    tint = if (records.isNotEmpty()) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = "Save .xlsx",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (records.isNotEmpty()) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = onShareExcel,
+                            enabled = records.isNotEmpty(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (records.isNotEmpty()) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("history_share_xlsx_button"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.TableView,
+                                    contentDescription = null,
+                                    tint = if (records.isNotEmpty()) MaterialTheme.colorScheme.secondary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = "Share .xlsx",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (records.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                )
+                            }
+                        }
+                    }
+
                     if (records.isEmpty()) {
                         Column(
                             modifier = Modifier

@@ -73,6 +73,8 @@ data class VoltLabUiState(
     val dodResult: CalcResult<DodOutput> = CalcResult.Empty,
 
     val history: List<CalculationRecord> = emptyList(),
+    val lastCvImportNote: String? = null,
+    val lastGcdImportNote: String? = null,
 )
 
 class VoltLabViewModel : ViewModel() {
@@ -405,10 +407,52 @@ class VoltLabViewModel : ViewModel() {
         }
     }
 
-    // History management
+    // History & Excel import management
     fun saveRecord(record: CalculationRecord) {
         _uiState.update { state ->
             state.copy(history = listOf(record) + state.history)
+        }
+    }
+
+    fun importRecords(records: List<CalculationRecord>) {
+        if (records.isEmpty()) return
+        _uiState.update { state ->
+            state.copy(history = records + state.history)
+        }
+    }
+
+    fun applyCvImport(summary: com.example.ui.excel.CvImportSummary) {
+        _uiState.update { state ->
+            val next = state.cvInput.copy(
+                area = EnergyStorageEngine.formatValue(summary.integratedArea, 3),
+                areaUnit = summary.areaUnit,
+                isFullLoop = true,
+                voltageWindow = EnergyStorageEngine.formatValue(summary.deltaV, 3),
+            )
+            val note = "${summary.fileName} · ${summary.pointCount} pts · ∫I·dV=${EnergyStorageEngine.formatValue(summary.integratedArea, 2)} ${summary.areaUnit.label}, ΔV=${EnergyStorageEngine.formatValue(summary.deltaV, 2)} V"
+            state.copy(
+                cvInput = next,
+                cvResult = EnergyStorageEngine.calculateCvCapacitance(next),
+                lastCvImportNote = note,
+            )
+        }
+    }
+
+    fun applyGcdImport(summary: com.example.ui.excel.GcdImportSummary) {
+        _uiState.update { state ->
+            val next = state.gcdInput.copy(
+                dischargeTime = EnergyStorageEngine.formatValue(summary.dischargeTime, 2),
+                timeUnit = summary.timeUnit,
+                voltageWindow = EnergyStorageEngine.formatValue(summary.deltaV, 3),
+                irDrop = if (summary.irDrop > 0.0) EnergyStorageEngine.formatValue(summary.irDrop, 3) else "",
+            )
+            val irText = if (summary.irDrop > 0.0) ", IR=${EnergyStorageEngine.formatValue(summary.irDrop, 3)} V" else ""
+            val note = "${summary.fileName} · ${summary.pointCount} pts · Δt=${EnergyStorageEngine.formatValue(summary.dischargeTime, 1)} ${summary.timeUnit.label}, ΔV=${EnergyStorageEngine.formatValue(summary.deltaV, 2)} V$irText"
+            state.copy(
+                gcdInput = next,
+                gcdResult = EnergyStorageEngine.calculateGcdCapacitance(next),
+                lastGcdImportNote = note,
+            )
         }
     }
 

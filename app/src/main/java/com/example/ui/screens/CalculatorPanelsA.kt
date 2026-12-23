@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.CellSystemSelectorCard
 import com.example.ui.components.CvLoopChart
+import com.example.ui.components.ExcelImportBannerCard
 import com.example.ui.components.ExpandableFormulaCard
 import com.example.ui.components.GcdCurveChart
 import com.example.ui.components.NumericInputField
@@ -59,6 +60,7 @@ fun BatteryCapacityPanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
 ) {
     val type = CalculatorType.BATTERY_CAPACITY
 
@@ -219,6 +221,7 @@ fun BatteryCapacityPanel(
                     onCopy = { onCopy("$valStr ${out.primaryUnit}") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                 )
             }
         }
@@ -238,12 +241,23 @@ fun CvCapacitancePanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
+    onImportCvExcel: () -> Unit,
+    importedCvNote: String? = null,
     onSendToEnergy: (csFg: Double, deltaV: Double, system: com.example.ui.model.CellSystem) -> Unit,
 ) {
     val type = CalculatorType.CV_CAPACITANCE
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         QuickActionBar(onLoadExample = onLoadExample, onClear = onClear)
+
+        ExcelImportBannerCard(
+            title = "Import CV Data from Excel",
+            subtitle = "Auto-integrates loop area (Columns: Potential V, Current mA/A)",
+            importedNote = importedCvNote,
+            onImportClick = onImportCvExcel,
+            testTag = "import_cv_excel_card",
+        )
 
         CellSystemSelectorCard(
             selectedConfig = input.config,
@@ -342,6 +356,7 @@ fun CvCapacitancePanel(
                     onCopy = { onCopy("$valStr F/g") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                     extraActionLabel = stringResource(R.string.action_send_to_energy),
                     onExtraAction = {
                         onSendToEnergy(out.deviceCellCapacitanceFg, out.voltageWindowV, input.config.system)
@@ -371,6 +386,9 @@ fun GcdCapacitancePanel(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onSave: (CalculationRecord) -> Unit,
+    onExportExcel: (CalculationRecord) -> Unit,
+    onImportGcdExcel: () -> Unit,
+    importedGcdNote: String? = null,
     onSendToEnergy: (csFg: Double, deltaV: Double, dischargeTimeS: Double, system: com.example.ui.model.CellSystem) -> Unit,
 ) {
     val type = CalculatorType.GCD_CAPACITANCE
@@ -384,6 +402,14 @@ fun GcdCapacitancePanel(
         )
 
         QuickActionBar(onLoadExample = onLoadExample, onClear = onClear)
+
+        ExcelImportBannerCard(
+            title = "Import GCD Data from Excel",
+            subtitle = "Auto-extracts Δt, ΔV & IR drop (Columns: Time s, Voltage V)",
+            importedNote = importedGcdNote,
+            onImportClick = onImportGcdExcel,
+            testTag = "import_gcd_excel_card",
+        )
 
         CellSystemSelectorCard(
             selectedConfig = input.config,
@@ -494,6 +520,7 @@ fun GcdCapacitancePanel(
                     onCopy = { onCopy("$valStr F/g") },
                     onShare = { onShare(record.toShareText()) },
                     onSave = { onSave(record) },
+                    onExportExcel = { onExportExcel(record) },
                     extraActionLabel = stringResource(R.string.action_send_to_energy),
                     onExtraAction = {
                         onSendToEnergy(out.deviceCellCapacitanceFg, out.effectiveDeltaV, out.dischargeTimeS, input.config.system)
